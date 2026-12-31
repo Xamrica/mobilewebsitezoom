@@ -1,0 +1,31 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Seitenzoom</title>
+    <link rel="icon" href="icons/icon.svg" />
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <main>
+      <h1 data-i18n="name"></h1>
+      <p id="blocked" class="notice" data-i18n="blocked" hidden></p>
+      <section class="card">
+        <label class="line">
+          <span><b data-i18n="defaultZoom"></b><small data-i18n="defaultZoomHint"></small></span>
+          <select id="defaultZoom"></select>
+        </label>
+        <label class="line">
+          <span><b data-i18n="floatingButton"></b><small data-i18n="floatingButtonHint"></small></span>
+          <input type="checkbox" id="floatingButton" />
+        </label>
+      </section>
+      <h2 data-i18n="savedSites"></h2>
+      <p id="empty" class="muted" data-i18n="noSites" hidden></p>
+      <ul id="sites" class="card"></ul>
+    </main>
+    <script src="shared.js"></script>
+    <script src="options.js"></script>
+  </body>
+</html>

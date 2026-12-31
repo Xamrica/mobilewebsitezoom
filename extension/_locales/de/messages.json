@@ -1,0 +1,59 @@
+{
+  "name": {
+    "message": "Seitenzoom"
+  },
+  "description": {
+    "message": "Zoomstufe für jede Webseite einzeln einstellen. Firefox merkt sie sich, wie am PC."
+  },
+  "zoomIn": {
+    "message": "Vergrößern"
+  },
+  "zoomOut": {
+    "message": "Verkleinern"
+  },
+  "close": {
+    "message": "Schließen"
+  },
+  "settings": {
+    "message": "Einstellungen"
+  },
+  "resetTo": {
+    "message": "Zoom $1 %. Tippen für Standard $2 %"
+  },
+  "noteDefault": {
+    "message": "Standard-Zoom"
+  },
+  "noteSaved": {
+    "message": "Gespeichert"
+  },
+  "notePrivate": {
+    "message": "Privat, nicht gespeichert"
+  },
+  "defaultZoom": {
+    "message": "Standard-Zoom"
+  },
+  "defaultZoomHint": {
+    "message": "Gilt für alle Seiten ohne eigene Einstellung"
+  },
+  "floatingButton": {
+    "message": "Schwebender Zoom-Knopf"
+  },
+  "floatingButtonHint": {
+    "message": "Auf jeder Seite einen kleinen Knopf am Rand anzeigen"
+  },
+  "savedSites": {
+    "message": "Gespeicherte Webseiten"
+  },
+  "noSites": {
+    "message": "Noch keine. Öffne eine Webseite und tippe im Firefox-Menü auf Seitenzoom."
+  },
+  "zoomFor": {
+    "message": "Zoom für $1"
+  },
+  "removeSite": {
+    "message": "$1 entfernen"
+  },
+  "blocked": {
+    "message": "Auf der gerade geöffneten Seite erlaubt Firefox keine Addons. Auf normalen Webseiten funktioniert der Zoom."
+  }
+}

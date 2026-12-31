@@ -1,0 +1,21 @@
+:root {
+  color-scheme: light dark;
+  --page: #f3f3f7; --bg: #fff; --fg: #15141a; --muted: #5b5b66; --line: #d8d8df; --notice: #fff3cd;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --page: #1c1b22; --bg: #2b2a33; --fg: #fbfbfe; --muted: #b5b5c0; --line: #52525e; --notice: #4d3d0c; }
+}
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--page); color: var(--fg); font: 16px/1.4 system-ui, sans-serif; }
+main { max-width: 640px; margin: 0 auto; padding: 16px; }
+h1 { font-size: 24px; margin: 8px 0 16px; }
+h2 { font-size: 18px; margin: 28px 0 10px; }
+.card { background: var(--bg); border: 1px solid var(--line); border-radius: 14px; margin: 0; padding: 0; }
+.line { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; min-height: 48px; }
+.line + .line { border-top: 1px solid var(--line); }
+.line > span { min-width: 0; overflow-wrap: anywhere; flex: 1; }
+small { display: block; color: var(--muted); font-size: 13px; }
+.muted { color: var(--muted); }
+.notice { background: var(--notice); border-radius: 12px; padding: 12px 14px; }
+select, button { font: inherit; color: inherit; background: var(--page); border: 1px solid var(--line); border-radius: 10px; min-height: 44px; padding: 0 10px; }
+input[type="checkbox"] { width: 24px; height: 24px; flex: none; accent-color: #2563eb; }

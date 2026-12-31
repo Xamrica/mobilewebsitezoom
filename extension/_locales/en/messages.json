@@ -1,0 +1,59 @@
+{
+  "name": {
+    "message": "Page Zoom"
+  },
+  "description": {
+    "message": "Set the zoom level for each website. It is remembered, just like on desktop."
+  },
+  "zoomIn": {
+    "message": "Zoom in"
+  },
+  "zoomOut": {
+    "message": "Zoom out"
+  },
+  "close": {
+    "message": "Close"
+  },
+  "settings": {
+    "message": "Settings"
+  },
+  "resetTo": {
+    "message": "Zoom $1%. Tap for default $2%"
+  },
+  "noteDefault": {
+    "message": "Default zoom"
+  },
+  "noteSaved": {
+    "message": "Saved"
+  },
+  "notePrivate": {
+    "message": "Private, not saved"
+  },
+  "defaultZoom": {
+    "message": "Default zoom"
+  },
+  "defaultZoomHint": {
+    "message": "Applies to every site without its own setting"
+  },
+  "floatingButton": {
+    "message": "Floating zoom button"
+  },
+  "floatingButtonHint": {
+    "message": "Show a small button at the edge of every page"
+  },
+  "savedSites": {
+    "message": "Saved websites"
+  },
+  "noSites": {
+    "message": "None yet. Open a website and tap Page Zoom in the Firefox menu."
+  },
+  "zoomFor": {
+    "message": "Zoom for $1"
+  },
+  "removeSite": {
+    "message": "Remove $1"
+  },
+  "blocked": {
+    "message": "Firefox does not allow add-ons on the page you had open. Zoom works on regular websites."
+  }
+}
