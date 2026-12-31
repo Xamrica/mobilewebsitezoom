@@ -7,15 +7,20 @@
 
 const DESKTOP_WIDTH = 980; // layout width of pages without a viewport tag
 const MIN_LAYOUT_WIDTH = 200; // Gecko does not go any narrower
+const MAX_SHRINK = 4; // nor does it shrink a page to less than a quarter
 
 // Gecko ignores the viewport tag in "Desktop site" mode and in desktop Firefox.
 const viewportIsIgnored = !/Android|Mobile/.test(navigator.userAgent);
 
-const key = siteKey(location.hostname);
+const site = siteName(location.hostname);
+const key = SITE_PREFIX + site;
+const buttonKey = BUTTON_PREFIX + site;
+const watchedKeys = [key, buttonKey, ...Object.keys(DEFAULTS)];
 const isPrivate = browser.extension.inIncognitoContext;
 
 let settings = { ...DEFAULTS };
 let siteZoom = null; // null = use the default zoom
+let siteButton = null; // null = use the global button position
 let overlayOpen = false;
 
 const currentZoom = () => siteZoom ?? settings.defaultZoom;
@@ -25,6 +30,7 @@ const currentZoom = () => siteZoom ?? settings.defaultZoom;
 const originals = new Map(); // meta element -> { original, written }
 let ownMeta = null;
 let writtenCssZoom = "";
+let readBackCssZoom = ""; // the same value as Gecko rounds it
 
 function parseViewport(content) {
   const props = {};
@@ -41,8 +47,12 @@ function scaleViewport(content, zoom) {
   const initialScale = parseFloat(props["initial-scale"]);
   const followsDevice = props.width === "device-width" || (!props.width && initialScale > 0);
 
-  const baseWidth = followsDevice ? window.outerWidth || screen.width : fixedWidth || DESKTOP_WIDTH;
-  const factor = zoom > 1 ? Math.max(1, Math.min(zoom, baseWidth / MIN_LAYOUT_WIDTH)) : zoom;
+  const deviceWidth = window.outerWidth || screen.width;
+  const baseWidth = followsDevice ? deviceWidth : fixedWidth || DESKTOP_WIDTH;
+  const factor =
+    zoom > 1
+      ? Math.max(1, Math.min(zoom, baseWidth / MIN_LAYOUT_WIDTH))
+      : Math.min(1, Math.max(zoom, baseWidth / (deviceWidth * MAX_SHRINK)));
 
   if (followsDevice) {
     // Without "width", Gecko derives it from initial-scale, also after rotation.
@@ -52,6 +62,8 @@ function scaleViewport(content, zoom) {
   } else {
     props.width = Math.round(baseWidth / factor);
     if (initialScale) props["initial-scale"] = initialScale * factor;
+    // Otherwise Gecko shrinks the page to fit wide content, undoing the zoom.
+    else if (zoom > 1) props["initial-scale"] = deviceWidth / props.width;
   }
   for (const limit of ["minimum-scale", "maximum-scale"]) {
     const value = parseFloat(props[limit]);
@@ -69,8 +81,9 @@ function applyCssZoom(factor) {
   const root = document.documentElement;
   const value = Math.abs(factor - 1) < 0.005 ? "" : String(+factor.toFixed(4));
   if (value) {
-    if (root.style.getPropertyValue("zoom") !== value) {
+    if (value !== writtenCssZoom || root.style.getPropertyValue("zoom") !== readBackCssZoom) {
       root.style.setProperty("zoom", value, "important");
+      readBackCssZoom = root.style.getPropertyValue("zoom");
     }
   } else if (writtenCssZoom) {
     root.style.removeProperty("zoom");
@@ -184,20 +197,30 @@ async function setSiteZoom(zoom) {
   else await browser.storage.local.set({ [key]: next });
 }
 
-function step(direction) {
-  const zoom = currentZoom();
-  const next =
-    direction > 0 ? ZOOM_STEPS.find((s) => s > zoom) : ZOOM_STEPS.findLast((s) => s < zoom);
-  if (next) setSiteZoom(next);
+async function saveButtonPosition(position) {
+  if (!settings.buttonPerSite) {
+    settings.buttonPosition = position;
+    await browser.storage.local.set({ buttonPosition: position });
+    return;
+  }
+  siteButton = position;
+  if (!isPrivate) await browser.storage.local.set({ [buttonKey]: position });
 }
 
 async function loadSettings() {
-  const stored = await browser.storage.local.get([key, ...Object.keys(DEFAULTS)]);
+  const stored = await browser.storage.local.get(watchedKeys);
   settings = {
     defaultZoom: isZoom(stored.defaultZoom) ? stored.defaultZoom : DEFAULTS.defaultZoom,
     floatingButton: stored.floatingButton === true,
+    buttonPerSite: stored.buttonPerSite === true,
+    buttonPosition: isPosition(stored.buttonPosition)
+      ? stored.buttonPosition
+      : DEFAULTS.buttonPosition,
   };
   if (!isPrivate || siteZoom === null) siteZoom = isZoom(stored[key]) ? stored[key] : null;
+  if (!isPrivate || siteButton === null) {
+    siteButton = isPosition(stored[buttonKey]) ? stored[buttonKey] : null;
+  }
   applyZoom();
   renderOverlay();
 }
@@ -231,16 +254,16 @@ const OVERLAY_CSS = `
   .host { font-weight: 600; font-size: 15px; overflow: hidden; text-overflow: ellipsis;
     white-space: nowrap; }
   .note { font-size: 13px; color: var(--muted); }
-  .zoom button { flex: 1; border: 1px solid var(--line); }
-  .zoom .value { flex: 1.6; font-weight: 600; font-size: 18px; font-variant-numeric: tabular-nums; }
-  .fab { position: absolute; right: 10px; bottom: 25%; border-radius: 50%;
+  .zoom button { flex: 1 1 0; min-width: 0; border: 1px solid var(--line);
+    font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .zoom .value { flex: 1.5 1 0; font-weight: 600; font-size: 17px; }
+  .fab { position: absolute; left: 0; top: 0; border-radius: 50%; touch-action: none;
     background: var(--bg); border: 1px solid var(--line); opacity: .75;
     box-shadow: 0 2px 10px rgb(0 0 0 / .3); }
+  .fab.dragging { opacity: 1; box-shadow: 0 6px 20px rgb(0 0 0 / .45); }
 `;
 
 const ICONS = {
-  minus: "M5 12h14",
-  plus: "M5 12h14M12 5v14",
   close: "M6 6l12 12M18 6 6 18",
   settings: "M4 7h9M19 7h1M4 17h1M11 17h9M16 4.5v5M8 14.5v5",
   zoom: "M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13M15.5 15.5 20 20M10.5 8v5M8 10.5h5",
@@ -273,7 +296,10 @@ function iconButton(icon, label, onClick, className) {
 function buildOverlay() {
   const host = document.createElement("seitenzoom-overlay");
   // Using the controls must not trigger the page underneath.
-  for (const type of ["click", "pointerdown", "pointerup", "touchstart", "touchend", "mousedown", "mouseup"]) {
+  const types = ["click", "contextmenu"];
+  for (const action of ["down", "move", "up"]) types.push(`pointer${action}`, `mouse${action}`);
+  for (const action of ["start", "move", "end"]) types.push(`touch${action}`);
+  for (const type of types) {
     host.addEventListener(type, (event) => event.stopPropagation());
   }
   const style = document.createElement("style");
@@ -284,8 +310,16 @@ function buildOverlay() {
     renderOverlay();
   };
   const note = el("div", "note");
-  const minus = iconButton("minus", t("zoomOut"), () => step(-1));
-  const plus = iconButton("plus", t("zoomIn"), () => step(1));
+  const stepButton = (delta) => {
+    const amount = Math.abs(delta);
+    const button = el("button", "", `${delta < 0 ? "−" : "+"}${amount}`);
+    button.type = "button";
+    button.setAttribute("aria-label", t(delta < 0 ? "zoomOut" : "zoomIn", String(amount)));
+    button.addEventListener("click", () => setSiteZoom(Math.max(MIN_ZOOM, currentZoom() + delta)));
+    return button;
+  };
+  const minus = ZOOM_STEPS.toReversed().map((amount) => stepButton(-amount));
+  const plus = ZOOM_STEPS.map((amount) => stepButton(amount));
   const value = el("button", "value");
   value.type = "button";
   value.addEventListener("click", () => setSiteZoom(settings.defaultZoom));
@@ -296,22 +330,104 @@ function buildOverlay() {
     el(
       "div",
       "row",
-      el("div", "info", el("div", "host", key.slice(SITE_PREFIX.length)), note),
+      el("div", "info", el("div", "host", site), note),
       iconButton("settings", t("settings"), () =>
         browser.runtime.sendMessage({ type: "open-options" }),
       ),
       iconButton("close", t("close"), toggle(false)),
     ),
-    el("div", "row zoom", minus, value, plus),
+    el("div", "row zoom", ...minus, value, ...plus),
   );
   panel.setAttribute("role", "dialog");
   panel.setAttribute("aria-label", t("name"));
   note.setAttribute("role", "status");
   const fab = iconButton("zoom", t("name"), toggle(true), "fab");
+  const layer = el("div", "layer", panel, fab);
+  makeDraggable(fab, layer);
 
-  host.attachShadow({ mode: "closed" }).append(style, el("div", "layer", panel, fab));
-  return { host, panel, fab, note, value, minus, plus };
+  host.attachShadow({ mode: "closed" }).append(style, layer);
+  return { host, layer, panel, fab, note, value, minus };
 }
+
+/* ---------- Floating button ---------- */
+
+const BUTTON_SIZE = 48;
+const BUTTON_MARGIN = 8;
+const DRAG_THRESHOLD = 8; // below that it is a tap
+let dragging = false;
+
+const freeSpace = (layer) => ({
+  x: Math.max(1, layer.offsetWidth - BUTTON_SIZE - 2 * BUTTON_MARGIN),
+  y: Math.max(1, layer.offsetHeight - BUTTON_SIZE - 2 * BUTTON_MARGIN),
+});
+
+function placeButton({ fab, layer }, position) {
+  const free = freeSpace(layer);
+  fab.style.left = `${BUTTON_MARGIN + position.x * free.x}px`;
+  fab.style.top = `${BUTTON_MARGIN + position.y * free.y}px`;
+}
+
+function makeDraggable(fab, layer) {
+  let start = null;
+  let position = null;
+  let suppressClick = false;
+
+  // Page zoom and pinch zoom scale the layer, so convert to its own pixels.
+  const toLayer = (event) => {
+    const rect = layer.getBoundingClientRect();
+    const scale = layer.offsetWidth / rect.width;
+    return { x: (event.clientX - rect.left) * scale, y: (event.clientY - rect.top) * scale };
+  };
+  const share = (pixels, free) => +Math.min(1, Math.max(0, pixels / free)).toFixed(4);
+
+  fab.addEventListener("pointerdown", (event) => {
+    suppressClick = false;
+    if (!event.isPrimary || event.button !== 0) return;
+    fab.setPointerCapture(event.pointerId);
+    const point = toLayer(event);
+    start = { ...point, left: fab.offsetLeft, top: fab.offsetTop };
+  });
+  fab.addEventListener("pointermove", (event) => {
+    if (!start || !event.isPrimary) return;
+    const point = toLayer(event);
+    const dx = point.x - start.x;
+    const dy = point.y - start.y;
+    if (!dragging && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
+    dragging = true;
+    fab.classList.add("dragging");
+    const free = freeSpace(layer);
+    position = {
+      x: share(start.left + dx - BUTTON_MARGIN, free.x),
+      y: share(start.top + dy - BUTTON_MARGIN, free.y),
+    };
+    placeButton({ fab, layer }, position);
+  });
+  const finish = (save) => (event) => {
+    if (!event.isPrimary) return;
+    if (dragging && save) {
+      suppressClick = true;
+      saveButtonPosition(position);
+    }
+    start = null;
+    dragging = false;
+    fab.classList.remove("dragging");
+    positionOverlay();
+  };
+  fab.addEventListener("pointerup", finish(true));
+  fab.addEventListener("pointercancel", finish(false));
+  fab.addEventListener("contextmenu", (event) => event.preventDefault());
+  // Runs before the button's own click handler, which would open the panel.
+  layer.addEventListener(
+    "click",
+    (event) => {
+      if (suppressClick) event.stopPropagation();
+      suppressClick = false;
+    },
+    { capture: true },
+  );
+}
+
+/* ---------- Rendering ---------- */
 
 function renderOverlay() {
   const visible = overlayOpen || settings.floatingButton;
@@ -326,8 +442,7 @@ function renderOverlay() {
   ui.fab.hidden = overlayOpen;
   ui.value.textContent = `${zoom} %`;
   ui.value.setAttribute("aria-label", t("resetTo", String(zoom), String(settings.defaultZoom)));
-  ui.minus.disabled = zoom <= ZOOM_STEPS[0];
-  ui.plus.disabled = zoom >= ZOOM_STEPS.at(-1);
+  for (const button of ui.minus) button.disabled = zoom <= MIN_ZOOM;
   ui.note.textContent =
     siteZoom === null ? t("noteDefault") : isPrivate ? t("notePrivate") : t("noteSaved");
 
@@ -366,6 +481,9 @@ function positionOverlay() {
   };
   for (const [name, value] of Object.entries(style)) {
     ui.host.style.setProperty(name, value, "important");
+  }
+  if (!dragging) {
+    placeButton(ui, (settings.buttonPerSite && siteButton) || settings.buttonPosition);
   }
 }
 
@@ -428,7 +546,7 @@ function start() {
       ownWrites.shift();
       return;
     }
-    if ([key, ...Object.keys(DEFAULTS)].some((name) => name in changes)) loadSettings();
+    if (watchedKeys.some((name) => name in changes)) loadSettings();
   });
   browser.runtime.onMessage.addListener((message) => {
     if (message.type !== "toggle-overlay") return;

@@ -14,8 +14,10 @@ h2 { font-size: 18px; margin: 28px 0 10px; }
 .line { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; min-height: 48px; }
 .line + .line { border-top: 1px solid var(--line); }
 .line > span { min-width: 0; overflow-wrap: anywhere; flex: 1; }
+.line > .percent { flex: none; white-space: nowrap; }
 small { display: block; color: var(--muted); font-size: 13px; }
 .muted { color: var(--muted); }
 .notice { background: var(--notice); border-radius: 12px; padding: 12px 14px; }
-select, button { font: inherit; color: inherit; background: var(--page); border: 1px solid var(--line); border-radius: 10px; min-height: 44px; padding: 0 10px; }
+input[type="number"], button { font: inherit; color: inherit; background: var(--page); border: 1px solid var(--line); border-radius: 10px; min-height: 44px; padding: 0 10px; }
 input[type="checkbox"] { width: 24px; height: 24px; flex: none; accent-color: #2563eb; }
+input[type="number"] { width: 76px; box-sizing: border-box; text-align: right; }

@@ -14,12 +14,20 @@
       <section class="card">
         <label class="line">
           <span><b data-i18n="defaultZoom"></b><small data-i18n="defaultZoomHint"></small></span>
-          <select id="defaultZoom"></select>
+          <span class="percent"><input id="defaultZoom" /> %</span>
         </label>
         <label class="line">
           <span><b data-i18n="floatingButton"></b><small data-i18n="floatingButtonHint"></small></span>
           <input type="checkbox" id="floatingButton" />
         </label>
+        <label class="line button-option" hidden>
+          <span><b data-i18n="buttonPerSite"></b><small data-i18n="buttonPerSiteHint"></small></span>
+          <input type="checkbox" id="buttonPerSite" />
+        </label>
+        <div class="line button-option" hidden>
+          <span><b data-i18n="buttonPosition"></b><small data-i18n="buttonPositionHint"></small></span>
+          <button type="button" id="resetPosition" data-i18n="reset"></button>
+        </div>
       </section>
       <h2 data-i18n="savedSites"></h2>
       <p id="empty" class="muted" data-i18n="noSites" hidden></p>

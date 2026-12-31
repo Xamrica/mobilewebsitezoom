@@ -6,10 +6,10 @@
     "message": "Set the zoom level for each website. It is remembered, just like on desktop."
   },
   "zoomIn": {
-    "message": "Zoom in"
+    "message": "Zoom in by $1%"
   },
   "zoomOut": {
-    "message": "Zoom out"
+    "message": "Zoom out by $1%"
   },
   "close": {
     "message": "Close"
@@ -39,7 +39,7 @@
     "message": "Floating zoom button"
   },
   "floatingButtonHint": {
-    "message": "Show a small button at the edge of every page"
+    "message": "Show a small button on every page. Drag to move it."
   },
   "savedSites": {
     "message": "Saved websites"
@@ -55,5 +55,20 @@
   },
   "blocked": {
     "message": "Firefox does not allow add-ons on the page you had open. Zoom works on regular websites."
+  },
+  "buttonPerSite": {
+    "message": "Position per website"
+  },
+  "buttonPerSiteHint": {
+    "message": "Otherwise one position applies to all websites"
+  },
+  "buttonPosition": {
+    "message": "Button position"
+  },
+  "buttonPositionHint": {
+    "message": "Move back to the initial spot on all websites"
+  },
+  "reset": {
+    "message": "Reset"
   }
 }

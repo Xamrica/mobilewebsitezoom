@@ -2,9 +2,25 @@
 
 const $ = (id) => document.getElementById(id);
 
-function fillZoomSelect(select, value) {
-  const steps = [...new Set([...ZOOM_STEPS, value])].sort((a, b) => a - b);
-  select.replaceChildren(...steps.map((s) => new Option(`${s} %`, s, false, s === value)));
+/** Turns an input into a zoom field; invalid values snap back to the last one. */
+function setUpZoomInput(input, value, save) {
+  input.type = "number";
+  input.inputMode = "numeric";
+  input.min = MIN_ZOOM;
+  input.step = ZOOM_STEPS[0];
+  input.value = value;
+  input.onchange = () => {
+    const zoom = Math.round(input.valueAsNumber);
+    if (isZoom(zoom)) save(zoom);
+    else input.value = value;
+  };
+}
+
+function percent(input) {
+  const wrapper = document.createElement("span");
+  wrapper.className = "percent";
+  wrapper.append(input, " %");
+  return wrapper;
 }
 
 function siteLine(key, zoom) {
@@ -13,28 +29,30 @@ function siteLine(key, zoom) {
   line.className = "line";
   const name = document.createElement("span");
   name.textContent = host;
-  const select = document.createElement("select");
-  select.setAttribute("aria-label", t("zoomFor", host));
-  fillZoomSelect(select, zoom);
-  select.addEventListener("change", () =>
-    browser.storage.local.set({ [key]: Number(select.value) }),
-  );
+  const input = document.createElement("input");
+  input.setAttribute("aria-label", t("zoomFor", host));
+  setUpZoomInput(input, zoom, (next) => browser.storage.local.set({ [key]: next }));
   const remove = document.createElement("button");
   remove.type = "button";
   remove.textContent = "✕";
   remove.setAttribute("aria-label", t("removeSite", host));
   remove.addEventListener("click", () => browser.storage.local.remove(key));
-  line.append(name, select, remove);
+  line.append(name, percent(input), remove);
   return line;
 }
 
 async function render() {
   const stored = await browser.storage.local.get(null);
-  fillZoomSelect(
+  setUpZoomInput(
     $("defaultZoom"),
     isZoom(stored.defaultZoom) ? stored.defaultZoom : DEFAULTS.defaultZoom,
+    (defaultZoom) => browser.storage.local.set({ defaultZoom }),
   );
   $("floatingButton").checked = stored.floatingButton === true;
+  $("buttonPerSite").checked = stored.buttonPerSite === true;
+  for (const line of document.querySelectorAll(".button-option")) {
+    line.hidden = stored.floatingButton !== true;
+  }
 
   const sites = Object.entries(stored)
     .filter(([key, zoom]) => key.startsWith(SITE_PREFIX) && isZoom(zoom))
@@ -50,11 +68,16 @@ for (const node of document.querySelectorAll("[data-i18n]")) {
   node.textContent = t(node.dataset.i18n);
 }
 $("blocked").hidden = location.search !== "?blocked";
-$("defaultZoom").addEventListener("change", (event) =>
-  browser.storage.local.set({ defaultZoom: Number(event.target.value) }),
-);
-$("floatingButton").addEventListener("change", (event) =>
-  browser.storage.local.set({ floatingButton: event.target.checked }),
-);
+for (const name of ["floatingButton", "buttonPerSite"]) {
+  $(name).addEventListener("change", (event) =>
+    browser.storage.local.set({ [name]: event.target.checked }),
+  );
+}
+$("resetPosition").addEventListener("click", async () => {
+  const names = Object.keys(await browser.storage.local.get(null));
+  await browser.storage.local.remove(
+    names.filter((name) => name === "buttonPosition" || name.startsWith(BUTTON_PREFIX)),
+  );
+});
 browser.storage.onChanged.addListener(render);
 render();

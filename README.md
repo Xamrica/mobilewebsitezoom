@@ -9,9 +9,9 @@ just like on desktop.
 
 ## Usage
 
-Open **⋮ → Extensions → Page Zoom** to show the overlay. Tap **−** / **+** to change the
-zoom and the percentage to reset it. The sliders icon opens the settings: default zoom,
-floating button and saved websites.
+Open **⋮ → Extensions → Page Zoom** to show the overlay. Change the zoom in steps of 5 or
+50 % and tap the percentage to reset it. The sliders icon opens the settings: default zoom,
+saved websites and an optional floating button that you can drag anywhere.
 
 ## Build
 

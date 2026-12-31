@@ -6,10 +6,10 @@
     "message": "Zoomstufe für jede Webseite einzeln einstellen. Firefox merkt sie sich, wie am PC."
   },
   "zoomIn": {
-    "message": "Vergrößern"
+    "message": "Um $1 % vergrößern"
   },
   "zoomOut": {
-    "message": "Verkleinern"
+    "message": "Um $1 % verkleinern"
   },
   "close": {
     "message": "Schließen"
@@ -39,7 +39,7 @@
     "message": "Schwebender Zoom-Knopf"
   },
   "floatingButtonHint": {
-    "message": "Auf jeder Seite einen kleinen Knopf am Rand anzeigen"
+    "message": "Auf jeder Seite einen kleinen Knopf anzeigen. Zum Verschieben ziehen."
   },
   "savedSites": {
     "message": "Gespeicherte Webseiten"
@@ -55,5 +55,20 @@
   },
   "blocked": {
     "message": "Auf der gerade geöffneten Seite erlaubt Firefox keine Addons. Auf normalen Webseiten funktioniert der Zoom."
+  },
+  "buttonPerSite": {
+    "message": "Position pro Webseite"
+  },
+  "buttonPerSiteHint": {
+    "message": "Sonst gilt eine Position für alle Webseiten"
+  },
+  "buttonPosition": {
+    "message": "Knopf-Position"
+  },
+  "buttonPositionHint": {
+    "message": "Für alle Webseiten auf den Ausgangspunkt setzen"
+  },
+  "reset": {
+    "message": "Zurücksetzen"
   }
 }
