@@ -1,29 +1,28 @@
 "use strict";
 
-// Firefox für Android kennt kein tabs.setZoom(). Stattdessen wird das
-// Viewport-Meta-Tag der Seite umgeschrieben: Bei 150 % bekommt die Seite einen
-// um den Faktor 1,5 schmaleren Bildschirm vorgesetzt und wird entsprechend
-// vergrößert. Text bricht also neu um und Media-Queries greifen, genau wie beim
-// Zoom am PC. CSS "zoom" springt ein, wo der Viewport nicht ausreicht.
+// Firefox for Android has no tabs.setZoom(). Instead, the page's viewport meta tag
+// is rewritten: at 150 % the page is given a screen that is narrower by a factor
+// of 1.5 and is magnified accordingly. Text reflows and media queries apply, just
+// like zooming on desktop. CSS "zoom" steps in where the viewport is not enough.
 
-const DESKTOP_WIDTH = 980; // Layoutbreite von Seiten ohne Viewport-Angabe
-const MIN_LAYOUT_WIDTH = 200; // schmaler lässt Gecko den Viewport nicht werden
+const DESKTOP_WIDTH = 980; // layout width of pages without a viewport tag
+const MIN_LAYOUT_WIDTH = 200; // Gecko does not go any narrower
 
-// Mit "Desktop-Website" (und in Firefox am PC) ignoriert Gecko das Viewport-Tag.
+// Gecko ignores the viewport tag in "Desktop site" mode and in desktop Firefox.
 const viewportIsIgnored = !/Android|Mobile/.test(navigator.userAgent);
 
 const key = siteKey(location.hostname);
 const isPrivate = browser.extension.inIncognitoContext;
 
 let settings = { ...DEFAULTS };
-let siteZoom = null; // null = Standard-Zoom verwenden
+let siteZoom = null; // null = use the default zoom
 let overlayOpen = false;
 
 const currentZoom = () => siteZoom ?? settings.defaultZoom;
 
 /* ---------- Viewport ---------- */
 
-const originals = new Map(); // Meta-Element -> { original, written }
+const originals = new Map(); // meta element -> { original, written }
 let ownMeta = null;
 let writtenCssZoom = "";
 
@@ -35,7 +34,7 @@ function parseViewport(content) {
   return props;
 }
 
-/** Liefert den Viewport für den Zoomfaktor und den Rest, den CSS übernehmen muss. */
+/** Returns the viewport for a zoom factor and the remainder CSS has to cover. */
 function scaleViewport(content, zoom) {
   const props = parseViewport(content);
   const fixedWidth = parseFloat(props.width);
@@ -46,7 +45,7 @@ function scaleViewport(content, zoom) {
   const factor = zoom > 1 ? Math.max(1, Math.min(zoom, baseWidth / MIN_LAYOUT_WIDTH)) : zoom;
 
   if (followsDevice) {
-    // Ohne "width" leitet Gecko die Breite aus initial-scale ab, auch beim Drehen.
+    // Without "width", Gecko derives it from initial-scale, also after rotation.
     delete props.width;
     delete props.height;
     props["initial-scale"] = (initialScale || 1) * factor;
@@ -80,8 +79,8 @@ function applyCssZoom(factor) {
 }
 
 /**
- * Viele Seiten setzen für <html> oder <body> eine Mindestbreite wie 320px. Bei
- * vergrößerter Seite ist der Bildschirm schmaler und Text ragte rechts hinaus.
+ * Many pages set a minimum width such as 320px on <html> or <body>. When zoomed in,
+ * the screen is narrower than that and text would be cut off on the right.
  */
 let minWidthLifted = false;
 function liftMinWidth(lift) {
@@ -119,7 +118,7 @@ function applyZoom() {
   for (const meta of metas) {
     let entry = originals.get(meta);
     if (!entry && zoom === 1) continue;
-    // Hat die Seite den Wert selbst geändert, gilt dieser als neues Original.
+    // If the page changed the value itself, treat that as the new original.
     if (!entry || entry.written !== meta.content) entry = { original: meta.content };
     const scaled =
       zoom === 1 ? { content: entry.original, rest: 1 } : scaleViewport(entry.original, zoom);
@@ -129,7 +128,7 @@ function applyZoom() {
     rest = scaled.rest;
   }
 
-  // Erst wenn <body> da ist, steht fest, dass der Seite das Tag wirklich fehlt.
+  // Only once <body> exists is it certain that the page has no viewport tag.
   if (!metas.length && document.body && (ownMeta || zoom !== 1)) {
     const scaled = scaleViewport("", zoom);
     if (!ownMeta) {
@@ -138,7 +137,7 @@ function applyZoom() {
       ownMeta.content = scaled.content;
       (document.head ?? document.documentElement).append(ownMeta);
     } else if (ownMeta.content !== scaled.content) {
-      // Nicht entfernen, auch bei 100 %: Gecko bemerkt nur geänderte Tags.
+      // Do not remove it, even at 100 %: Gecko only notices changed tags.
       ownMeta.content = scaled.content;
     }
     rest = scaled.rest;
@@ -146,7 +145,7 @@ function applyZoom() {
   applyCssZoom(rest);
 }
 
-/** Zoom ändern, ohne dass der gerade gelesene Absatz wegspringt. */
+/** Changes the zoom while keeping the paragraph being read in place. */
 function applyZoomKeepingPosition() {
   const vv = window.visualViewport;
   const anchor =
@@ -168,10 +167,10 @@ function applyZoomKeepingPosition() {
   );
 }
 
-/* ---------- Speichern ---------- */
+/* ---------- Storage ---------- */
 
-// Eigene, noch nicht zurückgemeldete Speichervorgänge. Ohne sie würde bei
-// schnellem Tippen die Meldung zum vorletzten Wert den neuesten überschreiben.
+// Own writes whose change events are still pending. Without this, the event for an
+// earlier value would overwrite the latest one when tapping quickly.
 const ownWrites = [];
 
 async function setSiteZoom(zoom) {
@@ -179,7 +178,7 @@ async function setSiteZoom(zoom) {
   if (next === siteZoom) return;
   siteZoom = next;
   applyZoomKeepingPosition();
-  if (isPrivate) return; // keine Spuren aus privaten Tabs, wie am PC
+  if (isPrivate) return; // leave no traces of private tabs, as on desktop
   ownWrites.push(next);
   if (next === null) await browser.storage.local.remove(key);
   else await browser.storage.local.set({ [key]: next });
@@ -273,7 +272,7 @@ function iconButton(icon, label, onClick, className) {
 
 function buildOverlay() {
   const host = document.createElement("seitenzoom-overlay");
-  // Die Bedienung darf nicht zugleich die Seite darunter auslösen.
+  // Using the controls must not trigger the page underneath.
   for (const type of ["click", "pointerdown", "pointerup", "touchstart", "touchend", "mousedown", "mouseup"]) {
     host.addEventListener(type, (event) => event.stopPropagation());
   }
@@ -334,13 +333,13 @@ function renderOverlay() {
 
   if (!ui.host.isConnected) {
     ui.host.setAttribute("popover", "manual");
-    document.body.append(ui.host); // außerhalb von <body> für TalkBack unsichtbar
-    ui.host.showPopover(); // oberste Ebene, über allen z-index der Seite
+    document.body.append(ui.host); // outside <body> it is invisible to TalkBack
+    ui.host.showPopover(); // top layer, above any z-index on the page
   }
   positionOverlay();
 }
 
-/** Hält das Overlay unabhängig von Seitenzoom und Fingerzoom gleich groß. */
+/** Keeps the overlay the same size regardless of page zoom and pinch zoom. */
 function positionOverlay() {
   if (!ui?.host.isConnected) return;
   const vv = window.visualViewport;
@@ -373,13 +372,13 @@ function positionOverlay() {
 /* ---------- Start ---------- */
 
 function start() {
-  // Überbleibsel einer Vorversion nach einem Addon-Update entfernen.
+  // Remove leftovers of a previous version after an add-on update.
   document.querySelectorAll("seitenzoom-overlay").forEach((node) => node.remove());
 
-  // Beim Laden das ganze Dokument beobachten, danach nur noch <head>.
+  // Observe the whole document while loading, afterwards only <head>.
   const observer = new MutationObserver(applyZoom);
-  // Manche Seiten tauschen <body> samt Overlay aus; dann wieder einsetzen. Die
-  // Obergrenze verhindert ein Tauziehen mit Seiten, die Fremdes sofort entfernen.
+  // Some pages replace <body> including the overlay; put it back then. The limit
+  // prevents a tug-of-war with pages that remove foreign elements right away.
   let reinserts = 0;
   const bodyObserver = new MutationObserver(() => {
     if (!(overlayOpen || settings.floatingButton) || ui?.host.isConnected) return;
@@ -420,7 +419,7 @@ function start() {
   window.visualViewport.addEventListener("resize", positionOverlay);
   window.visualViewport.addEventListener("scroll", positionOverlay);
   window.addEventListener("pageshow", (event) => {
-    if (event.persisted) loadSettings(); // Zurück-Taste: Seite kommt aus dem Cache
+    if (event.persisted) loadSettings(); // back button: page comes from the cache
   });
 
   browser.storage.onChanged.addListener((changes, area) => {

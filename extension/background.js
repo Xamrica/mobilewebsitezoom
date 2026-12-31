@@ -1,11 +1,11 @@
 "use strict";
 
-// Tippen auf das Addon im Firefox-Menü blendet das Overlay auf der Seite ein.
+// Tapping the add-on in the Firefox menu toggles the overlay on the page.
 browser.action.onClicked.addListener(async (tab) => {
   try {
     await browser.tabs.sendMessage(tab.id, { type: "toggle-overlay" });
   } catch {
-    // Auf Firefox-internen Seiten und addons.mozilla.org laufen keine Addons.
+    // Add-ons cannot run on internal Firefox pages or addons.mozilla.org.
     await browser.tabs.create({ url: browser.runtime.getURL("options.html?blocked") });
   }
 });
