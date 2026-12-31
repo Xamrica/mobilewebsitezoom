@@ -5,6 +5,10 @@
 Firefox for Android add-on that sets the zoom level per website and remembers it,
 just like on desktop.
 
+## Coming soon
+
+[Page Zoom on Firefox Add-ons](https://addons.mozilla.org/de/firefox/addon/mobile-page-zoom/)
+
 ## Usage
 
 Open **⋮ → Extensions → Page Zoom** to show the overlay. Tap **−** / **+** to change the
@@ -17,8 +21,7 @@ floating button and saved websites.
 python3 build.py
 ```
 
-This creates `dist/page-zoom-<version>.xpi`. Firefox only installs it permanently once it
-is signed by [Mozilla](https://addons.mozilla.org/developers/).
+This creates `dist/page-zoom-<version>.xpi`.
 
 ## License
 
