@@ -5,9 +5,7 @@
 Firefox for Android add-on that sets the zoom level per website and remembers it,
 just like on desktop.
 
-## Coming soon
-
-[Page Zoom on Firefox Add-ons](https://addons.mozilla.org/de/firefox/addon/mobile-page-zoom/)
+<a href="https://addons.mozilla.org/de/firefox/addon/mobile-page-zoom/"><img src="assets/get-the-addon.svg" height="60" alt="Get the add-on for Firefox"></a>
 
 ## Usage
 
