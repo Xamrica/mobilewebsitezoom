@@ -12,7 +12,7 @@ just like on desktop.
 ## Install from file
 
 1. Download the `.xpi` from the [latest release](https://github.com/Xamrica/mobilewebsitezoom/releases/latest).
-2. In Firefox, open **⋮ → Settings → About Firefox** and tap the logo five times to enable
+2. In Firefox, open **⋮ → Settings → About Firefox** and tap the Firefox logo five times to enable
    the debug menu.
 3. Go back to **Settings**, tap **Install extension from file** and pick the `.xpi`.
 
