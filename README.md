@@ -7,6 +7,19 @@ just like on desktop.
 
 <a href="https://addons.mozilla.org/de/firefox/addon/mobile-page-zoom/"><img src="assets/get-the-addon.svg" height="60" alt="Get the add-on for Firefox"></a>
 
+*(approval pending)*
+
+## Install from file
+
+Until the store listing is approved, install the signed `.xpi` manually:
+
+1. Download the `.xpi` from the [latest release](https://github.com/Xamrica/mobilewebsitezoom/releases/latest).
+2. In Firefox, open **⋮ → Settings → About Firefox** and tap the logo five times. This unlocks
+   Firefox's hidden debug menu, which adds the option to install add-ons from a file.
+3. Go back to **Settings**, tap **Install extension from file** and pick the `.xpi`.
+
+Requires Firefox for Android 142 or later.
+
 ## Usage
 
 Open **⋮ → Extensions → Page Zoom** to show the overlay. Change the zoom in steps of 5 or
